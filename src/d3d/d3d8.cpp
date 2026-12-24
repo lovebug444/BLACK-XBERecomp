@@ -407,7 +407,7 @@ void EnsureBackend(uint32_t w, uint32_t h) {
     // at startup the live swap of StartOther is not running yet: try the other renderers here instead
     // of dying (a renderer that cannot make its swap chain - say d3d12's HDR10 one on some compositors -
     // would otherwise take the whole title down before the options menu can be opened)
-    for (app::Renderer r : {app::Renderer::D3D11, app::Renderer::Vulkan}) {
+    for (app::Renderer r : {app::Renderer::Vulkan, app::Renderer::D3D11}) { // Vulkan first: native surfaces take HDR10 where a DXGI one may not
         if (r == renderer) continue;
         if (r == app::Renderer::Vulkan && !gpu::VulkanSupported()) continue;
         g_backend.reset();
