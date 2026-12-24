@@ -404,6 +404,21 @@ void EnsureBackend(uint32_t w, uint32_t h) {
     // the threaded backend keeps the size for a renderer swapped in later
     g_backend = gpu::CreateThreadedBackend(gpu::CreateRenderer(renderer), renderer);
     if (g_backend->Init(w, h)) return;
+    // at startup the live swap of StartOther is not running yet: try the other renderers here instead
+    // of dying (a renderer that cannot make its swap chain - say d3d12's HDR10 one on some compositors -
+    // would otherwise take the whole title down before the options menu can be opened)
+    for (app::Renderer r : {app::Renderer::D3D11, app::Renderer::Vulkan}) {
+        if (r == renderer) continue;
+        if (r == app::Renderer::Vulkan && !gpu::VulkanSupported()) continue;
+        g_backend.reset();
+        g_backend = gpu::CreateThreadedBackend(gpu::CreateRenderer(r), r);
+        if (!g_backend->Init(w, h)) continue;
+        LOGE("d3d: %s in place of %s at startup", app::RendererName(r), app::RendererName(renderer));
+        renderer = r;
+        app::Get().renderer = r;
+        app::Save();
+        return;
+    }
     LOGE("d3d: renderer init failed");
     wchar_t text[160];
     swprintf(text, std::size(text),
